@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>キャッチコピー生成AI</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f5f3;
+      color: #1a1a18;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 500;
+      margin-bottom: 1.5rem;
+      color: #1a1a18;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 0.5px solid rgba(0,0,0,0.15);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    label {
+      font-size: 13px;
+      color: #666;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 14px;
+      border: 0.5px solid rgba(0,0,0,0.3);
+      border-radius: 8px;
+      background: #fff;
+      color: #1a1a18;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus, textarea:focus, select:focus {
+      border-color: #7F77DD;
+      box-shadow: 0 0 0 3px rgba(127,119,221,0.15);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+      line-height: 1.6;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field { margin-top: 12px; }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .tag {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      cursor: pointer;
+      border: 0.5px solid rgba(0,0,0,0.3);
+      background: #f5f5f3;
+      color: #666;
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .tag:hover { background: #e8e8e5; }
+
+    .tag.active {
+      background: #EEEDFE;
+      color: #3C3489;
+      border-color: #AFA9EC;
+    }
+
+    .gen-btn {
+      width: 100%;
+      padding: 10px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      background: #fff;
+      border: 0.5px solid rgba(0,0,0,0.3);
+      border-radius: 8px;
+      color: #1a1a18;
+      transition: all 0.15s;
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .gen-btn:hover { background: #f5f5f3; }
+    .gen-btn:active { transform: scale(0.98); }
+    .gen-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: #888;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .count-badge {
+      display: inline-block;
+      font-size: 11px;
+      background: #EEEDFE;
+      color: #3C3489;
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-left: 8px;
+    }
+
+    .result-box {
+      background: #f5f5f3;
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 10px;
+      position: relative;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: none;
+      border: 0.5px solid rgba(0,0,0,0.15);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      color: #888;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s;
+    }
+
+    .copy-btn:hover { background: #fff; }
+
+    .catchcopy-text {
+      font-size: 17px;
+      font-weight: 500;
+      color: #1a1a18;
+      margin: 0 0 6px;
+      line-height: 1.5;
+      padding-right: 70px;
+    }
+
+    .catchcopy-desc {
+      font-size: 12px;
+      color: #888;
+      margin: 0;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 2rem;
+      color: #888;
+      font-size: 14px;
+    }
+
+    .error {
+      color: #a32d2d;
+      font-size: 13px;
+      padding: 10px 14px;
+      background: #FCEBEB;
+      border-radius: 8px;
+    }
+
+    @media (max-width: 480px) {
+      .row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1><i class="ti ti-sparkles"></i> キャッチコピー生成AI</h1>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <label>商品・サービス名 <span style="color:#a32d2d;">*</span></label>
+          <input type="text" id="product" placeholder="例：スマートウォッチ" />
+        </div>
+        <div>
+          <label>ターゲット層</label>
+          <input type="text" id="target" placeholder="例：30代ビジネスマン" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>商品・サービスの特徴・強み</label>
+        <textarea id="features" placeholder="例：バッテリーが1週間持続、防水、健康管理機能付き"></textarea>
+      </div>
+
+      <div class="field">
+        <label>トーン・スタイル</label>
+        <div class="tags" id="tone-tags">
+          <span class="tag active" data-val="感情に訴える">感情に訴える</span>
+          <span class="tag" data-val="論理的・機能訴求">論理的・機能訴求</span>
+          <span class="tag" data-val="ユーモア・遊び心">ユーモア・遊び心</span>
+          <span class="tag" data-val="高級感・洗練">高級感・洗練</span>
+          <span class="tag" data-val="親しみやすい">親しみやすい</span>
+          <span class="tag" data-val="力強い・インパクト">力強い・インパクト</span>
+        </div>
+      </div>
+
+      <div class="field row">
+        <div>
+          <label>生成する数</label>
+          <select id="count">
+            <option value="3">3案</option>
+            <option value="5" selected>5案</option>
+            <option value="8">8案</option>
+            <option value="10">10案</option>
+          </select>
+        </div>
+        <div>
+          <label>文字数の目安</label>
+          <select id="length">
+            <option value="短め（〜15文字）">短め（〜15文字）</option>
+            <option value="普通（15〜30文字）" selected>普通（15〜30文字）</option>
+            <option value="長め（30文字〜）">長め（30文字〜）</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="gen-btn" id="gen-btn" onclick="generate()">
+        <i class="ti ti-sparkles"></i> キャッチコピーを生成する
+      </button>
+    </div>
+
+    <div id="results-area"></div>
+  </div>
+
+  <script>
+    const toneTags = document.querySelectorAll('.tag');
+    let selectedTone = '感情に訴える';
+
+    toneTags.forEach(tag => {
+      tag.addEventListener('click', () => {
+        toneTags.forEach(t => t.classList.remove('active'));
+        tag.classList.add('active');
+        selectedTone = tag.dataset.val;
+      });
+    });
+
+    async function generate() {
+      const product = document.getElementById('product').value.trim();
+      const target = document.getElementById('target').value.trim();
+      const features = document.getElementById('features').value.trim();
+      const count = document.getElementById('count').value;
+      const length = document.getElementById('length').value;
+      const area = document.getElementById('results-area');
+      const btn = document.getElementById('gen-btn');
+
+      if (!product) {
+        area.innerHTML = '<div class="error">商品・サービス名を入力してください。</div>';
+        return;
+      }
+
+      btn.disabled = true;
+      area.innerHTML = '<div class="loading"><i class="ti ti-loader" style="font-size:20px;"></i><br>生成中...</div>';
+
+      const prompt = `あなたはプロのコピーライターです。以下の条件でキャッチコピーを${count}案生成してください。
+
+商品・サービス名: ${product}
+${target ? `ターゲット層: ${target}` : ''}
+${features ? `特徴・強み: ${features}` : ''}
+トーン: ${selectedTone}
+文字数: ${length}
+
+必ず以下のJSON形式のみで返してください（前後に説明文や\`\`\`は不要）:
+{"copies":[{"text":"キャッチコピー本文","reason":"このコピーを選んだ理由（20文字以内）"}]}
+
+コピーは日本語で、独創的でインパクトのあるものにしてください。`;
+
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json',
+                   'x-api-key': 'AQ.Ab8RN6JJ7YimiJlWbkMUMKYtKoJnpaMH5sQ0jAH5eLldzpcmZg',
+                    'anthropic-version': '2023-06-01'
+                   },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 1000,
+            messages: [{ role: 'user', content: prompt }]
+          })
+        });
+
+        const data = await res.json();
+        const raw = data.content.map(b => b.text || '').join('');
+        const clean = raw.replace(/```json|```/g, '').trim();
+        const parsed = JSON.parse(clean);
+
+        area.innerHTML = `
+          <div class="section-title">生成結果 <span class="count-badge">${parsed.copies.length}案</span></div>
+          ${parsed.copies.map((c) => `
+            <div class="result-box">
+              <button class="copy-btn" onclick="copyText('${c.text.replace(/'/g, "\\'")}', this)">
+                <i class="ti ti-copy"></i> コピー
+              </button>
+              <p class="catchcopy-text">${c.text}</p>
+              <p class="catchcopy-desc">${c.reason}</p>
+            </div>
+          `).join('')}
+          <button class="gen-btn" onclick="generate()">
+            <i class="ti ti-refresh"></i> 再生成する
+          </button>
+        `;
+      } catch(e) {
+        area.innerHTML = '<div class="error">生成中にエラーが発生しました。もう一度お試しください。</div>';
+      }
+
+      btn.disabled = false;
+    }
+
+    function copyText(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        btn.innerHTML = '<i class="ti ti-check"></i> コピー済';
+        setTimeout(() => { btn.innerHTML = '<i class="ti ti-copy"></i> コピー'; }, 2000);
+      });
+    }
+  </script>
+</body>
+</html>
